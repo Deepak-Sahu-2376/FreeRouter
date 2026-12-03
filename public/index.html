@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreeRouter — Local Browser AI Gateway</title>
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <style>
+    :root {
+      --bg: #07090e;
+      --bg-elevated: #0d1119;
+      --panel: #111622;
+      --panel-hover: #161d2c;
+      --border: #1f293d;
+      --border-strong: #2e3b56;
+      --text: #e8edf5;
+      --text-soft: #b2bdd0;
+      --muted: #76839a;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      min-height: 100vh;
+    }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .logo-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .version-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .telemetry-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--red-soft);
+      color: #fca5a5;
+    }
+
+    .status-pill.ok {
+      background: var(--green-soft);
+      color: #86efac;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+    }
+
+    .dot.ok {
+      background: var(--green);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .kv {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+    }
+
+    .kv-label { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+    .kv-val { font-family: var(--mono); font-size: 12px; font-weight: 600; margin-top: 2px; }
+
+    .endpoint-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .endpoint-box span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mini-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 5px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: var(--sans);
+      transition: all 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--panel-hover);
+    }
+
+    .provider-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .provider-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .provider-item.selected {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.06);
+    }
+
+    .provider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .provider-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .provider-left input[type="checkbox"] {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .tab-badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .tab-badge.online { color: #86efac; }
+
+    .provider-sub {
+      margin-top: 7px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .submodel-select {
+      width: 100%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 6px;
+      padding: 4px 7px;
+      font-size: 11px;
+      font-family: var(--mono);
+      outline: none;
+    }
+
+    .submodel-select:focus { border-color: var(--accent); }
+
+    .snippet-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .snippet-tabs {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+
+    .snippet-tab {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .snippet-tab.active {
+      background: var(--bg-elevated);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    pre.snippet-code {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 8px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #a5b4fc;
+      overflow-x: auto;
+      white-space: pre;
+      line-height: 1.45;
+    }
+
+    /* Main Workspace */
+    .main {
+      display: flex;
+      flex-direction: column;
+      padding: 18px 24px;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .mode-badge strong { color: #93c5fd; }
+
+    .topbar-metrics {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .composer {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      transition: border-color 0.15s ease;
+    }
+
+    .composer:focus-within { border-color: var(--border-strong); }
+
+    .templates {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .template-chip {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-soft);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .template-chip:hover {
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 12px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+    }
+
+    textarea:focus { border-color: var(--accent); }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .composer-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .primary-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 18px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: filter 0.15s ease;
+    }
+
+    .primary-btn:hover { filter: brightness(1.1); }
+    .primary-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 14px;
+      flex: 1;
+      align-items: start;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--panel);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 36px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px 0;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .empty-steps {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+      font-size: 12px;
+    }
+
+    .empty-step {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text-soft);
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 12.5px;
+      color: #93c5fd;
+    }
+
+    .sub-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--text-soft);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stream-state {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stream-state.live { color: #60a5fa; }
+    .stream-state.done { color: #86efac; }
+    .stream-state.err { color: #fca5a5; }
+
+    .card-body {
+      padding: 14px;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--text);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 520px;
+      overflow-y: auto;
+    }
+
+    .card-footer {
+      padding: 7px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">
+          <img src="/logo.svg" alt="FreeRouter" style="width:28px;height:28px;border-radius:7px;display:block;" />
+          <span>FreeRouter</span>
+        </div>
+        <span class="version-tag">local-only</span>
+      </div>
+
+      <div>
+        <div class="section-label">Bridge Telemetry</div>
+        <div class="telemetry-card">
+          <div class="status-row">
+            <span id="bridgePill" class="status-pill">
+              <span id="bridgeDot" class="dot"></span>
+              <span id="bridgeLabel">Disconnected</span>
+            </span>
+            <button id="refreshModelsBtn" class="mini-btn" title="Scan open browser tabs & model pickers">↻ Refresh Models</button>
+          </div>
+
+          <div class="kv-grid">
+            <div class="kv">
+              <div class="kv-label">Open Tabs</div>
+              <div class="kv-val" id="metricTabs">0</div>
+            </div>
+            <div class="kv">
+              <div class="kv-label">Active Reqs</div>
+              <div class="kv-val" id="metricActive">0</div>
+            </div>
+          </div>
+
+          <div class="endpoint-box">
+            <span id="apiUrlText">http://127.0.0.1:11480/v1</span>
+            <button class="mini-btn" id="copyApiBtn">Copy</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>Connected Providers</span>
+          <button class="mini-btn" id="selectOnlineBtn">Select Online</button>
+        </div>
+        <div class="provider-list" id="providerList"></div>
+      </div>
+
+      <div>
+        <div class="section-label">
+          <span>API Snippet</span>
+          <button class="mini-btn" id="copySnippetBtn">Copy</button>
+        </div>
+        <div class="snippet-box">
+          <div class="snippet-tabs">
+            <button class="snippet-tab active" data-lang="curl">cURL</button>
+            <button class="snippet-tab" data-lang="python">Python</button>
+            <button class="snippet-tab" data-lang="js">Fetch</button>
+          </div>
+          <pre class="snippet-code" id="snippetCode"></pre>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="mode-badge" id="modeBadge">
+          Mode: <strong>Single Provider</strong>
+        </div>
+        <div class="topbar-metrics">
+          <span id="sessionStats">0 requests this session</span>
+          <button class="mini-btn" id="clearResultsBtn">Clear Output</button>
+        </div>
+      </div>
+
+      <section class="composer">
+        <div class="templates">
+          <span style="font-size:11px; color:var(--muted);">Quick prompts:</span>
+          <button class="template-chip" data-prompt="Explain the trade-offs between WebSockets, SSE, and gRPC in 4 bullet points.">WebSockets vs SSE</button>
+          <button class="template-chip" data-prompt="Write a clean Python function to retry an async HTTP call with exponential backoff and jitter.">Async Retry Helper</button>
+          <button class="template-chip" data-prompt="Give me 3 concise architectural improvements for a Node.js API server under high concurrency.">Node.js Scaling</button>
+        </div>
+        <textarea id="promptInput" placeholder="Enter your prompt... Press Ctrl+Enter to send. Select 1 provider for single chat, or 2+ providers for live side-by-side consensus."></textarea>
+        <div class="composer-footer">
+          <div class="composer-meta">
+            <span id="tokenEstimate">0 chars · ~0 tokens</span>
+            <span>Shortcut: Ctrl+Enter</span>
+          </div>
+          <button id="sendBtn" class="primary-btn">Send Prompt</button>
+        </div>
+      </section>
+
+      <section class="results-grid" id="resultsGrid">
+        <div class="empty-state">
+          <h2>Ready to route prompts through your browser tabs</h2>
+          <div>No API keys required—uses your logged-in ChatGPT, Claude, Gemini, DeepSeek, and Perplexity sessions locally.</div>
+          <div class="empty-steps">
+            <div class="empty-step">1. Keep AI tabs open &amp; logged in</div>
+            <div class="empty-step">2. Pick 1+ providers &amp; sub-models on the left</div>
+            <div class="empty-step">3. Send or press Ctrl+Enter to stream</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const PROVIDERS = [
+      { id: 'chatgpt', name: 'ChatGPT' },
+      { id: 'claude', name: 'Claude' },
+      { id: 'gemini', name: 'Gemini' },
+      { id: 'deepseek', name: 'DeepSeek' },
+      { id: 'perplexity', name: 'Perplexity' }
+    ];
+
+    const selected = new Set(['gemini']);
+    const chosenSubModels = {};
+    const chosenEfforts = {};
+    const EFFORT_OPTIONS = {
+      gemini: ['Low', 'Medium', 'High'],
+      claude: ['Low', 'Medium', 'High', 'Extra', 'Max'],
+      chatgpt: ['Think'],
+      deepseek: ['DeepThink'],
+      perplexity: []
+    };
+    let currentStatus = { bridgeConnected: false, activeRequests: 0, providers: {} };
+    let lastProvidersSnapshot = '';
+    let snippetLang = 'curl';
+    let sessionRequests = 0;
+
+    const bridgePill = document.getElementById('bridgePill');
+    const bridgeDot = document.getElementById('bridgeDot');
+    const bridgeLabel = document.getElementById('bridgeLabel');
+    const metricTabs = document.getElementById('metricTabs');
+    const metricActive = document.getElementById('metricActive');
+    const providerList = document.getElementById('providerList');
+    const refreshModelsBtn = document.getElementById('refreshModelsBtn');
+    const selectOnlineBtn = document.getElementById('selectOnlineBtn');
+    const snippetCode = document.getElementById('snippetCode');
+    const copySnippetBtn = document.getElementById('copySnippetBtn');
+    const copyApiBtn = document.getElementById('copyApiBtn');
+    const modeBadge = document.getElementById('modeBadge');
+    const sessionStats = document.getElementById('sessionStats');
+    const clearResultsBtn = document.getElementById('clearResultsBtn');
+    const promptInput = document.getElementById('promptInput');
+    const tokenEstimate = document.getElementById('tokenEstimate');
+    const sendBtn = document.getElementById('sendBtn');
+    const resultsGrid = document.getElementById('resultsGrid');
+
+    function getApiBase() {
+      return `${window.location.origin}/v1`;
+    }
+
+    document.getElementById('apiUrlText').textContent = getApiBase();
+
+    function getPrimaryTargetModel() {
+      const first = Array.from(selected)[0] || 'gemini';
+      const sub = chosenSubModels[first];
+      if (selected.size > 1) return 'consensus';
+      return sub ? `${first}/${sub.toLowerCase().replace(/\s+/g, '-')}` : first;
+    }
+
+    function renderSnippet() {
+      const model = getPrimaryTargetModel();
+      const first = Array.from(selected)[0] || 'gemini';
+      const effort = chosenEfforts[first] ? chosenEfforts[first].toLowerCase() : null;
+      const effortLine = effort ? `,\n    "reasoning_effort": "${effort}"` : '';
+      const base = getApiBase();
+      if (snippetLang === 'curl') {
+        snippetCode.textContent =
+`curl -N ${base}/chat/completions \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "model": "${model}",
+    "stream": true${effortLine},
+    "messages": [{"role": "user", "content": "Hello!"}]
+  }'`;
+      } else if (snippetLang === 'python') {
+        snippetCode.textContent =
+`from openai import OpenAI
+client = OpenAI(base_url="${base}", api_key="local")
+for c in client.chat.completions.create(
+    model="${model}",${effort ? `\n    reasoning_effort="${effort}",` : ''}
+    messages=[{"role": "user", "content": "Hello!"}],
+    stream=True,
+):
+    print(c.choices[0].delta.content or "", end="")`;
+      } else {
+        snippetCode.textContent =
+`const res = await fetch("${base}/chat/completions", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    model: "${model}",${effort ? `\n    reasoning_effort: "${effort}",` : ''}
+    messages: [{ role: "user", content: "Hello!" }]
+  })
+});`;
+      }
+    }
+
+    function updateModeBadge() {
+      const count = selected.size;
+      if (count === 0) {
+        modeBadge.innerHTML = 'Mode: <strong style="color:#fca5a5">No provider selected</strong>';
+      } else if (count === 1) {
+        const p = Array.from(selected)[0];
+        const sub = chosenSubModels[p];
+        modeBadge.innerHTML = `Mode: <strong>Single Provider (${p}${sub ? ` · ${sub}` : ''})</strong>`;
+      } else {
+        modeBadge.innerHTML = `Mode: <strong>Multi-Model Consensus (${count} providers)</strong>`;
+      }
+      renderSnippet();
+    }
+
+    function renderProviders(force = false) {
+      const snapshot = JSON.stringify(currentStatus.providers || {});
+      const isSelectFocused =
+        document.activeElement &&
+        providerList.contains(document.activeElement) &&
+        document.activeElement.tagName === 'SELECT';
+      if (!force && (isSelectFocused || snapshot === lastProvidersSnapshot)) {
+        return;
+      }
+      lastProvidersSnapshot = snapshot;
+
+      providerList.innerHTML = PROVIDERS.map((p) => {
+        const tabs = currentStatus.providers?.[p.id] || [];
+        const isOnline = tabs.length > 0;
+        const isChecked = selected.has(p.id);
+        const activeModel = tabs.find((t) => t.activeModel)?.activeModel || null;
+        const modelMap = new Map();
+        if (activeModel) modelMap.set(activeModel.toLowerCase(), { name: activeModel, locked: false });
+        for (const t of tabs) {
+          for (const item of (Array.isArray(t.discoveredModels) ? t.discoveredModels : [])) {
+            const obj = typeof item === 'string' ? { name: item, locked: false } : item;
+            if (!obj || !obj.name) continue;
+            const key = obj.name.toLowerCase();
+            if (!modelMap.has(key)) modelMap.set(key, { name: obj.name, locked: Boolean(obj.locked) });
+          }
+        }
+        const discovered = Array.from(modelMap.values());
+
+        if (activeModel && !(p.id in chosenSubModels)) {
+          chosenSubModels[p.id] = activeModel;
+        }
+
+        const currentChoice = chosenSubModels[p.id] || '';
+        const optionsHtml = discovered.length > 0
+          ? `<option value="">Default (${activeModel || 'active'})</option>` +
+            discovered.map((m) =>
+              m.locked
+                ? `<option value="${m.name}" disabled>🔒 ${m.name} (Locked)</option>`
+                : `<option value="${m.name}" ${currentChoice === m.name ? 'selected' : ''}>${m.name}</option>`
+            ).join('')
+          : `<option value="">${isOnline ? 'Default tab model' : 'Tab not open'}</option>`;
+
+        const effortOpts = EFFORT_OPTIONS[p.id] || [];
+        const currentEffort = chosenEfforts[p.id] || '';
+        const effortHtml = effortOpts.length > 0
+          ? `<select class="submodel-select" data-effort="${p.id}" ${!isOnline ? 'disabled' : ''}>
+              <option value="">Thinking: Default</option>
+              ${effortOpts.map((e) => `<option value="${e}" ${currentEffort === e ? 'selected' : ''}>Thinking: ${e}</option>`).join('')}
+            </select>`
+          : '';
+
+        return `
+          <div class="provider-item ${isChecked ? 'selected' : ''}">
+            <label class="provider-top">
+              <span class="provider-left">
+                <input type="checkbox" data-provider="${p.id}" ${isChecked ? 'checked' : ''} />
+                <span class="dot ${isOnline ? 'ok' : ''}"></span>
+                <span>${p.name}</span>
+              </span>
+              <span class="tab-badge ${isOnline ? 'online' : ''}">${isOnline ? `${tabs.length} tab` : 'offline'}</span>
+            </label>
+            <div class="provider-sub">
+              <select class="submodel-select" data-submodel="${p.id}" ${!isOnline ? 'disabled' : ''}>
+                ${optionsHtml}
+              </select>
+            </div>
+            ${effortHtml ? `<div class="provider-sub">${effortHtml}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      providerList.querySelectorAll('input[data-provider]').forEach((cb) => {
+        cb.addEventListener('change', (e) => {
+          const id = e.target.dataset.provider;
+          if (e.target.checked) selected.add(id);
+          else selected.delete(id);
+          renderProviders(true);
+          updateModeBadge();
+        });
+      });
+
+      providerList.querySelectorAll('select[data-submodel]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          chosenSubModels[e.target.dataset.submodel] = e.target.value;
+          updateModeBadge();
+        });
+      });
+
+      providerList.querySelectorAll('select[data-effort]').forEach((sel) => {
+        sel.addEventListener('change', (e) => {
+          chosenEfforts[e.target.dataset.effort] = e.target.value;
+          updateModeBadge();
+        });
+      });
+    }
+
+    async function pollStatus() {
+      try {
+        const res = await fetch('/api/status');
+        currentStatus = await res.json();
+        const totalTabs = Object.values(currentStatus.providers || {}).reduce((acc, t) => acc + t.length, 0);
+        bridgePill.className = `status-pill ${currentStatus.bridgeConnected ? 'ok' : ''}`;
+        bridgeDot.className = `dot ${currentStatus.bridgeConnected ? 'ok' : ''}`;
+        bridgeLabel.textContent = currentStatus.bridgeConnected ? 'Connected' : 'Disconnected';
+        metricTabs.textContent = String(totalTabs);
+        metricActive.textContent = String(currentStatus.activeRequests || 0);
+        renderProviders();
+        updateModeBadge();
+      } catch {
+        bridgePill.className = 'status-pill';
+        bridgeDot.className = 'dot';
+        bridgeLabel.textContent = 'Server Offline';
+      }
+    }
+
+    async function sendPrompt() {
+      const prompt = promptInput.value.trim();
+      const targets = Array.from(selected);
+      if (!prompt || targets.length === 0) return;
+
+      sendBtn.disabled = true;
+      sessionRequests += 1;
+      sessionStats.textContent = `${sessionRequests} request${sessionRequests > 1 ? 's' : ''} this session`;
+      resultsGrid.innerHTML = '';
+
+      const cards = {};
+      for (const p of targets) {
+        const sub = chosenSubModels[p] || '';
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="card-title">
+              <span>${p.toUpperCase()}</span>
+              ${sub ? `<span class="sub-pill">${sub}</span>` : ''}
+            </div>
+            <div class="card-actions">
+              <span class="stream-state live" id="st-${p}">Streaming...</span>
+              <button class="mini-btn" id="cp-${p}">Copy</button>
+            </div>
+          </div>
+          <div class="card-body" id="body-${p}"></div>
+          <div class="card-footer">
+            <span id="chars-${p}">0 chars</span>
+            <span id="lat-${p}">waiting...</span>
+          </div>
+        `;
+        resultsGrid.appendChild(card);
+        const bodyEl = card.querySelector(`#body-${p}`);
+        const copyBtn = card.querySelector(`#cp-${p}`);
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(bodyEl.textContent || '');
+          copyBtn.textContent = 'Copied';
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+        });
+        cards[p] = {
+          body: bodyEl,
+          state: card.querySelector(`#st-${p}`),
+          chars: card.querySelector(`#chars-${p}`),
+          lat: card.querySelector(`#lat-${p}`)
+        };
+      }
+
+      const targetSpecs = targets.map((p) => {
+        const sub = chosenSubModels[p];
+        return sub ? `${p}/${sub.toLowerCase().replace(/\s+/g, '-')}` : p;
+      });
+
+      try {
+        // Fan out per provider so each supports its own sub-model cleanly
+        await Promise.all(
+          targets.map(async (p, idx) => {
+            const startedAt = Date.now();
+            const modelId = targetSpecs[idx];
+            const c = cards[p];
+            try {
+              const effort = chosenEfforts[p] ? chosenEfforts[p].toLowerCase() : undefined;
+              const res = await fetch('/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  model: modelId,
+                  stream: true,
+                  ...(effort ? { reasoning_effort: effort } : {}),
+                  messages: [{ role: 'user', content: prompt }]
+                })
+              });
+
+              if (!res.ok) {
+                const errJson = await res.json().catch(() => ({}));
+                throw new Error(errJson.error?.message || `HTTP ${res.status}`);
+              }
+
+              const reader = res.body.getReader();
+              const decoder = new TextDecoder();
+              let buffer = '';
+
+              while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n\n');
+                buffer = lines.pop() || '';
+
+                for (const line of lines) {
+                  if (!line.startsWith('data: ')) continue;
+                  const raw = line.slice(6).trim();
+                  if (raw === '[DONE]') continue;
+                  const evt = JSON.parse(raw);
+                  if (evt.error) throw new Error(evt.error.message || 'Bridge error');
+                  const delta = evt.choices?.[0]?.delta?.content;
+                  if (delta) {
+                    c.body.textContent += delta;
+                    c.chars.textContent = `${c.body.textContent.length} chars`;
+                    c.lat.textContent = `${Date.now() - startedAt}ms`;
+                  }
+                }
+              }
+
+              c.state.textContent = 'Done';
+              c.state.className = 'stream-state done';
+              c.lat.textContent = `${Date.now() - startedAt}ms`;
+            } catch (err) {
+              c.state.textContent = 'Error';
+              c.state.className = 'stream-state err';
+              c.body.textContent = err.message;
+              c.lat.textContent = `${Date.now() - startedAt}ms`;
+            }
+          })
+        );
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    // Event bindings
+    promptInput.addEventListener('input', () => {
+      const len = promptInput.value.length;
+      tokenEstimate.textContent = `${len} chars · ~${Math.ceil(len / 4)} tokens`;
+    });
+
+    promptInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        sendPrompt();
+      }
+    });
+
+    document.querySelectorAll('.template-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.dataset.prompt;
+        promptInput.dispatchEvent(new Event('input'));
+        promptInput.focus();
+      });
+    });
+
+    document.querySelectorAll('.snippet-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.snippet-tab').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        snippetLang = tab.dataset.lang;
+        renderSnippet();
+      });
+    });
+
+    copySnippetBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(snippetCode.textContent || '');
+      copySnippetBtn.textContent = 'Copied';
+      setTimeout(() => { copySnippetBtn.textContent = 'Copy'; }, 1200);
+    });
+
+    copyApiBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(getApiBase());
+      copyApiBtn.textContent = 'Copied';
+      setTimeout(() => { copyApiBtn.textContent = 'Copy'; }, 1200);
+    });
+
+    selectOnlineBtn.addEventListener('click', () => {
+      selected.clear();
+      for (const p of PROVIDERS) {
+        if ((currentStatus.providers?.[p.id] || []).length > 0) {
+          selected.add(p.id);
+        }
+      }
+      renderProviders(true);
+      updateModeBadge();
+    });
+
+    refreshModelsBtn.addEventListener('click', async () => {
+      refreshModelsBtn.disabled = true;
+      refreshModelsBtn.textContent = 'Scanning...';
+      try {
+        await fetch('/api/models/refresh', { method: 'POST' });
+        await pollStatus();
+        renderProviders(true);
+        updateModeBadge();
+      } finally {
+        refreshModelsBtn.disabled = false;
+        refreshModelsBtn.textContent = '↻ Refresh Models';
+      }
+    });
+
+    clearResultsBtn.addEventListener('click', () => {
+      resultsGrid.innerHTML = `
+        <div class="empty-state">
+          <h2>Output cleared</h2>
+          <div>Select providers on the left and send a prompt or press Ctrl+Enter.</div>
+        </div>
+      `;
+    });
+
+    sendBtn.addEventListener('click', sendPrompt);
+
+    renderProviders();
+    updateModeBadge();
+    pollStatus();
+    setInterval(pollStatus, 2500);
+  </script>
+</body>
+</html>

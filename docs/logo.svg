@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="#0A0A0A" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="2"/>
+  <!-- Minimalist routing fork / abstract "F" in pure white -->
+  <path d="M38 94V34H88" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38 64H74" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round"/>
+  <path d="M56 64L84 86" stroke="#FFFFFF" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="90" cy="34" r="7" fill="#FFFFFF"/>
+  <circle cx="78" cy="64" r="6" fill="#FFFFFF"/>
+  <circle cx="88" cy="88" r="7" fill="#FFFFFF"/>
+</svg>
+
